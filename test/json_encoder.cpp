@@ -141,7 +141,16 @@ TEST_CASE("create_order", "[json_encoder]") {
   auto create_order = create_create_order(Side::BUY, 1.0, 1.0);
   auto order = create_oms_order(1.0, 1.0);
   auto ref_data = create_ref_data();
-  auto result = protocol::json::Encoder::batch_orders(buffer, create_order, order, ref_data, "1234"sv, protocol::json::TradeMode::CROSS, {}, "1"sv, "BTC"sv);
+  auto request_id = "1234"sv;
+  auto create = server::oms::Create{
+      .order = order,
+      .ref_data = ref_data,
+      .create_order = create_order,
+      .request_id = request_id,
+  };
+  TraceInfo trace_info;
+  Trace event{trace_info, create};
+  auto result = protocol::json::Encoder::batch_orders(buffer, event, protocol::json::TradeMode::CROSS, {}, "1"sv, "BTC"sv);
   CHECK(
       result == R"({)"
                 R"("id":"1234",)"
@@ -168,7 +177,18 @@ TEST_CASE("modify_order", "[json_encoder]") {
   auto modify_order = create_modify_order(1.0, 1.0);
   auto order = create_oms_order(1.0, 1.0);
   auto ref_data = create_ref_data();
-  auto result = protocol::json::Encoder::batch_amend_orders(buffer, modify_order, order, ref_data, "1234"sv, "2345"sv, "0"sv);
+  auto request_id = "1234"sv;
+  auto previous_request_id = "2345"sv;
+  auto modify = server::oms::Modify{
+      .order = order,
+      .ref_data = ref_data,
+      .modify_order = modify_order,
+      .request_id = request_id,
+      .previous_request_id = previous_request_id,
+  };
+  TraceInfo trace_info;
+  Trace event{trace_info, modify};
+  auto result = protocol::json::Encoder::batch_amend_orders(buffer, event, "0"sv);
   CHECK(
       result == R"({)"
                 R"("id":"1234",)"

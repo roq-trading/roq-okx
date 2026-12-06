@@ -83,11 +83,12 @@ std::pair<protocol::json::OrderType, bool> compute_order_attributes(
 
 std::string_view Encoder::batch_orders(
     std::string &buffer,
-    server::oms::Batch const &batch,
+    Trace<server::oms::Batch> const &event,
     TradeMode trade_mode,
     StpMode stp_mode,
     std::string_view const &price_amend_type,
     std::string_view const &margin_currency) {
+  auto &[trace_info, batch] = event;
   buffer.clear();
   protocol::json::PositionSide position_side = protocol::json::PositionSide::NET;  // XXX should be configurable
   fmt::format_to(
@@ -97,7 +98,7 @@ std::string_view Encoder::batch_orders(
       R"("op":"batch-orders",)"
       R"("args":[)"sv,
       batch.request_id);
-  for (auto &item : batch.create_request) {
+  for (auto &item : batch.create) {
     auto &[order, ref_data, create_order, request_id] = item;
     auto side = map(create_order.side).template get<protocol::json::Side>();
     auto [order_type, reduce_only] =
@@ -218,14 +219,13 @@ std::string_view Encoder::batch_orders(
 
 std::string_view Encoder::batch_orders(
     std::string &buffer,
-    CreateOrder const &create_order,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
+    Trace<server::oms::Create> const &event,
     TradeMode trade_mode,
     StpMode stp_mode,
     std::string_view const &price_amend_type,
     std::string_view const &margin_currency) {
+  auto &[trace_info, create] = event;
+  auto &[order, ref_data, create_order, request_id] = create;
   buffer.clear();
   protocol::json::PositionSide position_side = protocol::json::PositionSide::NET;  // XXX should be configurable
   auto side = map(create_order.side).template get<protocol::json::Side>();
@@ -355,14 +355,9 @@ std::string_view Encoder::batch_orders(
   return buffer;
 }
 
-std::string_view Encoder::batch_amend_orders(
-    std::string &buffer,
-    ModifyOrder const &modify_order,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    [[maybe_unused]] std::string_view const &previous_request_id,
-    std::string_view const &price_amend_type) {
+std::string_view Encoder::batch_amend_orders(std::string &buffer, Trace<server::oms::Modify> const &event, std::string_view const &price_amend_type) {
+  auto &[trace_info, modify] = event;
+  auto &[order, ref_data, modify_order, request_id, previous_request_id] = modify;
   buffer.clear();
   auto has_external_order_id = !std::empty(order.external_order_id);
   auto order_id_type = has_external_order_id ? "ordId"sv : "clOrdId"sv;
@@ -395,13 +390,9 @@ std::string_view Encoder::batch_amend_orders(
   return buffer;
 }
 
-std::string_view Encoder::batch_cancel_orders(
-    std::string &buffer,
-    roq::CancelOrder const &,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    [[maybe_unused]] std::string_view const &previous_request_id) {
+std::string_view Encoder::batch_cancel_orders(std::string &buffer, Trace<server::oms::Cancel> const &event) {
+  auto &[trace_info, cancel] = event;
+  auto &[order, ref_data, cancel_order, request_id, previous_request_id] = cancel;
   buffer.clear();
   auto has_external_order_id = !std::empty(order.external_order_id);
   auto order_id_type = has_external_order_id ? "ordId"sv : "clOrdId"sv;

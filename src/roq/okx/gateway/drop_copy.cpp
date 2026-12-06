@@ -239,52 +239,28 @@ void DropCopy::operator()(Trace<ConnectionStatus> const &event, std::string_view
 // server::OrderActionStream
 
 void DropCopy::operator()(Trace<server::oms::Batch> const &event) {
-  auto &[trace_info, batch] = event;
   auto message = protocol::json::Encoder::batch_orders(
-      encode_buffer_, batch, trade_mode_, stp_mode_, shared_.settings.price_amend_type, shared_.settings.misc.test_margin_currency);
+      encode_buffer_, event, trade_mode_, stp_mode_, shared_.settings.price_amend_type, shared_.settings.misc.test_margin_currency);
   log::debug(R"(message="{}")"sv, message);
   (*connection_).send_text(message);
 }
 
-void DropCopy::operator()(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
-  auto &[trace_info, create_order] = event;
+void DropCopy::operator()(Trace<server::oms::Create> const &event) {
   auto message = protocol::json::Encoder::batch_orders(
-      encode_buffer_,
-      create_order,
-      order,
-      ref_data,
-      request_id,
-      trade_mode_,
-      stp_mode_,
-      shared_.settings.price_amend_type,
-      shared_.settings.misc.test_margin_currency);
+      encode_buffer_, event, trade_mode_, stp_mode_, shared_.settings.price_amend_type, shared_.settings.misc.test_margin_currency);
   log::debug(R"(message="{}")"sv, message);
   log::warn("DEBUG message={}"sv, message);
   (*connection_).send_text(message);
 }
 
-void DropCopy::operator()(
-    Trace<ModifyOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  auto &[trace_info, modify_order] = event;
-  auto message = protocol::json::Encoder::batch_amend_orders(
-      encode_buffer_, modify_order, order, ref_data, request_id, previous_request_id, shared_.settings.price_amend_type);
+void DropCopy::operator()(Trace<server::oms::Modify> const &event) {
+  auto message = protocol::json::Encoder::batch_amend_orders(encode_buffer_, event, shared_.settings.price_amend_type);
   log::debug(R"(message="{}")"sv, message);
   (*connection_).send_text(message);
 }
 
-void DropCopy::operator()(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  auto &[trace_info, cancel_order] = event;
-  auto message = protocol::json::Encoder::batch_cancel_orders(encode_buffer_, cancel_order, order, ref_data, request_id, previous_request_id);
+void DropCopy::operator()(Trace<server::oms::Cancel> const &event) {
+  auto message = protocol::json::Encoder::batch_cancel_orders(encode_buffer_, event);
   log::debug(R"(message="{}")"sv, message);
   (*connection_).send_text(message);
 }
