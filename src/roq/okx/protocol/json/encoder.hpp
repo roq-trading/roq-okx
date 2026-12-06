@@ -9,6 +9,7 @@
 #include "roq/create_order.hpp"
 #include "roq/modify_order.hpp"
 
+#include "roq/server/oms/batch.hpp"
 #include "roq/server/oms/order.hpp"
 #include "roq/server/oms/ref_data.hpp"
 
@@ -21,6 +22,9 @@ namespace protocol {
 namespace json {
 
 struct Encoder final {
+  static std::string_view batch_orders(
+      std::string &buffer, server::oms::Batch const &, TradeMode, StpMode, std::string_view const &price_amend_type, std::string_view const &margin_currency);
+
   static std::string_view batch_orders(
       std::string &buffer,
       CreateOrder const &,

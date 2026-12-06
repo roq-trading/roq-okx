@@ -30,10 +30,11 @@ namespace {
 auto const NAME = "ex"sv;
 
 auto const SUPPORTS = Mask{
+    SupportType::ORDER_ACK,
+    SupportType::BATCH_ORDER,
     SupportType::CREATE_ORDER,
     SupportType::MODIFY_ORDER,
     SupportType::CANCEL_ORDER,
-    SupportType::ORDER_ACK,
     SupportType::ORDER,
     SupportType::TRADE,
     SupportType::FUNDS,
@@ -237,8 +238,12 @@ void DropCopy::operator()(Trace<ConnectionStatus> const &event, std::string_view
 
 // server::OrderActionStream
 
-void DropCopy::operator()(Trace<server::oms::Batch> const &) {
-  throw server::oms::NotSupported{"not supported"sv};
+void DropCopy::operator()(Trace<server::oms::Batch> const &event) {
+  auto &[trace_info, batch] = event;
+  auto message = protocol::json::Encoder::batch_orders(
+      encode_buffer_, batch, trade_mode_, stp_mode_, shared_.settings.price_amend_type, shared_.settings.misc.test_margin_currency);
+  log::debug(R"(message="{}")"sv, message);
+  (*connection_).send_text(message);
 }
 
 void DropCopy::operator()(

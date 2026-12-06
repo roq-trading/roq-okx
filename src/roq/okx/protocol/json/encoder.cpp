@@ -83,6 +83,141 @@ std::pair<protocol::json::OrderType, bool> compute_order_attributes(
 
 std::string_view Encoder::batch_orders(
     std::string &buffer,
+    server::oms::Batch const &batch,
+    TradeMode trade_mode,
+    StpMode stp_mode,
+    std::string_view const &price_amend_type,
+    std::string_view const &margin_currency) {
+  buffer.clear();
+  protocol::json::PositionSide position_side = protocol::json::PositionSide::NET;  // XXX should be configurable
+  fmt::format_to(
+      std::back_inserter(buffer),
+      R"({{)"
+      R"("id":"{}",)"
+      R"("op":"batch-orders",)"
+      R"("args":[)"sv,
+      batch.request_id);
+  for (auto &item : batch.create_request) {
+    auto &[order, ref_data, create_order, request_id] = item;
+    auto side = map(create_order.side).template get<protocol::json::Side>();
+    auto [order_type, reduce_only] =
+        compute_order_attributes(create_order.order_type, create_order.time_in_force, create_order.execution_instructions, create_order.execution_destination);
+    auto trade_mode_2 = [&]() -> protocol::json::TradeMode {
+      switch (create_order.margin_mode) {
+        using enum MarginMode;
+        case UNDEFINED:
+          break;
+        case ISOLATED:
+          return protocol::json::TradeMode::type_t::ISOLATED;
+        case CROSS:
+          return protocol::json::TradeMode::type_t::CROSS;
+        case PORTFOLIO:
+          throw server::oms::Rejected{Origin::GATEWAY, Error::INVALID_REQUEST_ARGS, "margin_mode"sv};
+      }
+      return trade_mode;
+    }();
+    std::string extras;
+    if (trade_mode_2 == protocol::json::TradeMode::type_t::CROSS && !std::empty(margin_currency)) {
+      extras = fmt::format(R"(,"ccy":"{}")"sv, margin_currency);
+    }
+    if (stp_mode != protocol::json::StpMode::type_t::UNDEFINED_INTERNAL) {
+      extras = fmt::format(R"(,"stpMode":"{}")"sv, stp_mode.as_raw_text());
+    }
+    if (!std::empty(buffer) && buffer.back() != '[') {
+      fmt::format_to(std::back_inserter(buffer), ","sv);
+    }
+    switch (order_type) {
+      using enum protocol::json::OrderType::type_t;
+      case MARKET: {
+        if (order.security_type == SecurityType::SPOT) {
+          fmt::format_to(
+              std::back_inserter(buffer),
+              R"({{)"
+              R"("clOrdId":"{}",)"
+              R"("tdMode":"{}",)"
+              R"("posSide":"{}",)"
+              R"("instIdCode":{},)"
+              R"("side":"{}",)"
+              R"("ordType":"{}",)"
+              R"("reduceOnly":{},)"
+              R"("tgtCcy":"base_ccy",)"  // note!
+              R"("sz":"{}")"
+              R"({})"  // extras
+              R"(}})"sv,
+              request_id,
+              trade_mode_2.as_raw_text(),
+              position_side.as_raw_text(),
+              ref_data.external_security_id,
+              side.as_raw_text(),
+              order_type.as_raw_text(),
+              reduce_only,
+              Decimal{create_order.quantity, ref_data.quantity.precision},
+              extras);
+        } else {
+          fmt::format_to(
+              std::back_inserter(buffer),
+              R"({{)"
+              R"("clOrdId":"{}",)"
+              R"("tdMode":"{}",)"
+              R"("posSide":"{}",)"
+              R"("instIdCode":{},)"
+              R"("side":"{}",)"
+              R"("ordType":"{}",)"
+              R"("reduceOnly":{},)"
+              R"("sz":"{}")"
+              R"({})"  // extras
+              R"(}})"sv,
+              request_id,
+              trade_mode_2.as_raw_text(),
+              position_side.as_raw_text(),
+              ref_data.external_security_id,
+              side.as_raw_text(),
+              order_type.as_raw_text(),
+              reduce_only,
+              Decimal{create_order.quantity, ref_data.quantity.precision},
+              extras);
+        }
+        break;
+      }
+      default: {
+        fmt::format_to(
+            std::back_inserter(buffer),
+            R"({{)"
+            R"("clOrdId":"{}",)"
+            R"("tdMode":"{}",)"
+            R"("posSide":"{}",)"
+            R"("instIdCode":{},)"
+            R"("side":"{}",)"
+            R"("ordType":"{}",)"
+            R"("reduceOnly":{},)"
+            R"("sz":"{}",)"
+            R"("px":"{}",)"
+            R"("pxAmendType":"{}")"
+            R"({})"  // extras
+            R"(}})"sv,
+            request_id,
+            trade_mode_2.as_raw_text(),
+            position_side.as_raw_text(),
+            ref_data.external_security_id,
+            side.as_raw_text(),
+            order_type.as_raw_text(),
+            reduce_only,
+            Decimal{create_order.quantity, ref_data.quantity.precision},
+            Decimal{create_order.price, ref_data.price.precision},
+            price_amend_type,
+            extras);
+      }
+    }
+  }
+  fmt::format_to(
+      std::back_inserter(buffer),
+      R"(])"
+      R"(}})"sv);
+  return buffer;
+}
+
+std::string_view Encoder::batch_orders(
+    std::string &buffer,
     CreateOrder const &create_order,
     server::oms::Order const &order,
     server::oms::RefData const &ref_data,
