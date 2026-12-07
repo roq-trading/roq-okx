@@ -58,7 +58,7 @@ struct DropCopy final : public Base<DropCopy>, public server::OrderActionStream,
   void operator()(Trace<server::oms::Modify> const &) override;
   void operator()(Trace<server::oms::Cancel> const &) override;
 
-  void operator()(Trace<CancelAllOrders> const &, std::string_view const &request_id) override;
+  void operator()(Trace<server::oms::CancelAll> const &) override;
 
   // web::socket::Client::Handler
 

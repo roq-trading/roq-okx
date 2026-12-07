@@ -265,8 +265,9 @@ void DropCopy::operator()(Trace<server::oms::Cancel> const &event) {
   (*connection_).send_text(message);
 }
 
-void DropCopy::operator()(Trace<CancelAllOrders> const &event, [[maybe_unused]] std::string_view const &request_id) {
-  auto &[trace_info, cancel_all_orders] = event;
+void DropCopy::operator()(Trace<server::oms::CancelAll> const &event) {
+  auto &[trace_info, cancel_all] = event;
+  auto &[cancel_all_orders, request_id] = cancel_all;
   // XXX FIXME TODO what about orders where we haven't received external_order_id ???
   std::vector<std::pair<int64_t, std::string_view>> external_security_id_and_order_id;
   auto helper = [&](auto &order) {
