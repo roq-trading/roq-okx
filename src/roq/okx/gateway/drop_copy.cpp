@@ -249,7 +249,6 @@ void DropCopy::operator()(Trace<server::oms::Create> const &event) {
   auto message = protocol::json::Encoder::batch_orders(
       encode_buffer_, event, trade_mode_, stp_mode_, shared_.settings.price_amend_type, shared_.settings.misc.test_margin_currency);
   log::debug(R"(message="{}")"sv, message);
-  log::warn("DEBUG message={}"sv, message);
   (*connection_).send_text(message);
 }
 
@@ -416,7 +415,6 @@ void DropCopy::operator()(Trace<protocol::json::Subscribe> const &event) {
   profile_.subscribe([&]() {
     auto &[trace_info, subscribe] = event;
     log::info<1>("subscribe={}"sv, subscribe);
-    log::warn("DEBUG subscribe={}"sv, subscribe);
     switch (subscribe.arg.channel) {
       using enum protocol::json::Channel::type_t;
       case UNDEFINED_INTERNAL:
@@ -847,7 +845,6 @@ void DropCopy::send_login(TraceInfo const &trace_info) {
       timestamp,
       sign,
       shared_.settings.app.simulated_trading ? 1 : 0);
-  log::warn("DEBUG {}"sv, message);
   (*connection_).send_text(message);
 }
 
@@ -861,7 +858,6 @@ void DropCopy::subscribe(std::string_view const &channel) {
       R"(])"
       R"(}})"sv,
       channel);
-  log::warn("DEBUG {}"sv, message);
   (*connection_).send_text(message);
 }
 
@@ -878,7 +874,6 @@ void DropCopy::subscribe(std::string_view const &channel, std::string_view const
       channel,
       selector,
       value);
-  log::warn("DEBUG {}"sv, message);
   (*connection_).send_text(message);
 }
 

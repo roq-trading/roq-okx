@@ -245,9 +245,6 @@ void OrderEntry::get_account_config_ack(Trace<web::rest::Response> const &event)
 void OrderEntry::operator()(Trace<protocol::json::AccountConfigAck> const &event) {
   auto &[trace_info, account_config_ack] = event;
   log::info<4>("account_config_ack={}"sv, account_config_ack);
-  for (auto &item : account_config_ack.data) {
-    log::warn("DEBUG {}"sv, item);
-  }
 }
 
 // account-balance
@@ -295,9 +292,6 @@ void OrderEntry::get_account_balance_ack(Trace<web::rest::Response> const &event
 void OrderEntry::operator()(Trace<protocol::json::AccountBalanceAck> const &event) {
   auto &[trace_info, account_balance_ack] = event;
   log::info<4>("account_balance_ack={}"sv, account_balance_ack);
-  for (auto &item : account_balance_ack.data) {
-    log::warn("DEBUG {}"sv, item);
-  }
 }
 
 // account-positions
@@ -411,7 +405,6 @@ void OrderEntry::get_trade_orders_pending_ack(Trace<web::rest::Response> const &
 void OrderEntry::operator()(Trace<protocol::json::TradeOrdersPendingAck> const &event) {
   auto &[trace_info, trade_orders_pending_ack] = event;
   log::info<4>("trade_orders_pending_ack={}"sv, trade_orders_pending_ack);
-  log::warn("DEBUG len(orders)={}"sv, std::size(trade_orders_pending_ack.data));
   for (auto &item : trade_orders_pending_ack.data) {
     log::info<2>("item={}"sv, item);
     auto remaining_quantity = item.sz - item.acc_fill_sz;
@@ -493,8 +486,7 @@ void OrderEntry::get_trade_order_ack(Trace<web::rest::Response> const &event) {
     auto handle_error = [&](auto origin, auto status, auto error, auto const &text) {
       log::error(R"(origin={}, error={}, status={}, text="{}")"sv, origin, error, status, text);
     };
-    auto handle_success = [&](auto &body) {
-      log::warn("DEBUG {}"sv, body);
+    auto handle_success = [&]([[maybe_unused]] auto &body) {
       /*
       protocol::json::TradeOrdersPendingAck trade_order_ack{body, decode_buffer_};
       if (trade_order_ack.code == 0) {
@@ -522,7 +514,6 @@ void OrderEntry::get_trade_order_ack(Trace<web::rest::Response> const &event) {
 void OrderEntry::operator()(Trace<protocol::json::TradeOrdersPendingAck> const &event) {
   auto &[trace_info, trade_order_ack] = event;
   log::info<4>("trade_order_ack={}"sv, trade_order_ack);
-  log::warn("DEBUG len(orders)={}"sv, std::size(trade_order_ack.data));
   for (auto &item : trade_order_ack.data) {
     log::info<2>("item={}"sv, item);
     auto remaining_quantity = item.sz - item.acc_fill_sz;
@@ -600,7 +591,6 @@ void OrderEntry::get_trade_fills(TraceInfo const &trace_info) {
         .body = body,
         .quality_of_service = {},
     };
-    log::warn("DEBUG {}"sv, request);
     auto callback = [this](auto &event, [[maybe_unused]] auto &request_id) { get_trade_fills_ack(event); };
     (*connection_)(request, callback, "trade_fills"sv);
   });
@@ -630,7 +620,6 @@ void OrderEntry::get_trade_fills_ack(Trace<web::rest::Response> const &event) {
 void OrderEntry::operator()(Trace<protocol::json::TradeFillsAck> const &event) {
   auto &[trace_info, trade_fills_ack] = event;
   log::info<4>("trade_fills_ack={}"sv, trade_fills_ack);
-  log::warn("DEBUG len(fills)={}"sv, std::size(trade_fills_ack.data));
   for (auto &item : trade_fills_ack.data) {
     log::info<2>("item={}"sv, item);
     auto side = map(item.side).template get<Side>();
