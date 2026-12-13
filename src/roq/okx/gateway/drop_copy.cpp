@@ -882,7 +882,6 @@ void DropCopy::check_request_queue(TraceInfo const &trace_info) {
   switch (state) {
     using enum State;
     case UNDEFINED:
-      assert(false);
       break;
     case SUBSCRIBE_ACCOUNT:
       break;
