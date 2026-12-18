@@ -208,7 +208,7 @@ void Rest::get_instruments_ack(Trace<web::rest::Response> const &event, std::str
       if (instruments_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, instruments_ack);
       } else {
-        auto error = map(instruments_ack.code).template get<Error>();
+        auto error = map(instruments_ack.code, instruments_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, instruments_ack.msg);
       }
       if (type == "SPOT"sv) {
@@ -383,7 +383,7 @@ void Rest::get_candles_ack(Trace<web::rest::Response> const &event, std::string_
       if (candles_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, candles_ack, symbol);
       } else {
-        auto error = map(candles_ack.code).template get<Error>();
+        auto error = map(candles_ack.code, candles_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, candles_ack.msg);
       }
     };

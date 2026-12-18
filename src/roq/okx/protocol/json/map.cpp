@@ -9,10 +9,6 @@ using namespace std::literals;
 namespace roq {
 
 namespace {
-server::tools::LogOnce LOG_ONCE{"Map"sv};
-}
-
-namespace {
 template <typename... Args>
 using Helper = detail::MapHelper<Args...>;
 }
@@ -24,8 +20,8 @@ using Helper = detail::MapHelper<Args...>;
 
 template <>
 template <>
-constexpr Helper<int32_t>::operator std::optional<roq::Error>() const {
-  auto value = std::get<0>(args_);
+constexpr Helper<int32_t, std::string_view>::operator std::optional<roq::Error>() const {
+  auto &[value, description] = args_;
   switch (value) {
     case 0:
       return Error::UNDEFINED;
@@ -46,22 +42,23 @@ constexpr Helper<int32_t>::operator std::optional<roq::Error>() const {
     case 58'102:  // Rate limit reached. Please refer to API docs and throttle requests accordingly.
       return Error::REQUEST_RATE_LIMIT_REACHED;
   }
-  LOG_ONCE("error_code"sv, value);
+  static server::tools::LogOnce LOG_ONCE{"error_code"sv};
+  LOG_ONCE(description, value);
   return Error::UNKNOWN;
 }
 
-static_assert(Helper{int32_t{0}} == roq::Error::UNDEFINED);
-static_assert(Helper{int32_t{50'124}} == roq::Error::NOT_AUTHORIZED);
-static_assert(Helper{int32_t{51'008}} == roq::Error::INSUFFICIENT_FUNDS);
-static_assert(Helper{int32_t{51'185}} == roq::Error::INVALID_QUANTITY);
-static_assert(Helper{int32_t{51'400}} == roq::Error::TOO_LATE_TO_MODIFY_OR_CANCEL);
-static_assert(Helper{int32_t{51'511}} == roq::Error::MODIFY_HAS_NO_EFFECT);
-static_assert(Helper{int32_t{52'916}} == roq::Error::INSUFFICIENT_FUNDS);
-static_assert(Helper{int32_t{58'102}} == roq::Error::REQUEST_RATE_LIMIT_REACHED);
+static_assert(Helper{int32_t{0}, ""sv} == roq::Error::UNDEFINED);
+static_assert(Helper{int32_t{50'124}, ""sv} == roq::Error::NOT_AUTHORIZED);
+static_assert(Helper{int32_t{51'008}, ""sv} == roq::Error::INSUFFICIENT_FUNDS);
+static_assert(Helper{int32_t{51'185}, ""sv} == roq::Error::INVALID_QUANTITY);
+static_assert(Helper{int32_t{51'400}, ""sv} == roq::Error::TOO_LATE_TO_MODIFY_OR_CANCEL);
+static_assert(Helper{int32_t{51'511}, ""sv} == roq::Error::MODIFY_HAS_NO_EFFECT);
+static_assert(Helper{int32_t{52'916}, ""sv} == roq::Error::INSUFFICIENT_FUNDS);
+static_assert(Helper{int32_t{58'102}, ""sv} == roq::Error::REQUEST_RATE_LIMIT_REACHED);
 
 template <>
 template <>
-std::optional<roq::Error> Map<int32_t>::helper() const {
+std::optional<roq::Error> Map<int32_t, std::string_view>::helper() const {
   return Helper{args_};
 }
 

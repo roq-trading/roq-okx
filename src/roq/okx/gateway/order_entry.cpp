@@ -233,7 +233,7 @@ void OrderEntry::get_account_config_ack(Trace<web::rest::Response> const &event)
       if (account_config_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, account_config_ack);
       } else {
-        auto error = map(account_config_ack.code).template get<Error>();
+        auto error = map(account_config_ack.code, account_config_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, account_config_ack.msg);
       }
     };
@@ -280,7 +280,7 @@ void OrderEntry::get_account_balance_ack(Trace<web::rest::Response> const &event
       if (account_balance_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, account_balance_ack);
       } else {
-        auto error = map(account_balance_ack.code).template get<Error>();
+        auto error = map(account_balance_ack.code, account_balance_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, account_balance_ack.msg);
       }
     };
@@ -327,7 +327,7 @@ void OrderEntry::get_account_positions_ack(Trace<web::rest::Response> const &eve
       if (account_positions_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, account_positions_ack);
       } else {
-        auto error = map(account_positions_ack.code).template get<Error>();
+        auto error = map(account_positions_ack.code, account_positions_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, account_positions_ack.msg);
       }
     };
@@ -393,7 +393,7 @@ void OrderEntry::get_trade_orders_pending_ack(Trace<web::rest::Response> const &
       if (trade_orders_pending_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, trade_orders_pending_ack);
       } else {
-        auto error = map(trade_orders_pending_ack.code).template get<Error>();
+        auto error = map(trade_orders_pending_ack.code, trade_orders_pending_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, trade_orders_pending_ack.msg);
       }
     };
@@ -492,7 +492,7 @@ void OrderEntry::get_trade_order_ack(Trace<web::rest::Response> const &event) {
       if (trade_order_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, trade_order_ack);
       } else {
-        auto error = map(trade_order_ack.code).template get<Error>();
+        auto error = map(trade_order_ack.code, trade_order_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, trade_order_ack.msg);
       }
       */
@@ -607,7 +607,7 @@ void OrderEntry::get_trade_fills_ack(Trace<web::rest::Response> const &event) {
       if (trade_fills_ack.code == 0) {
         create_trace_and_dispatch_2(trace_info, trade_fills_ack);
       } else {
-        auto error = map(trade_fills_ack.code).template get<Error>();
+        auto error = map(trade_fills_ack.code, trade_fills_ack.msg).template get<Error>();
         handle_error(Origin::EXCHANGE, RequestStatus::REJECTED, error, trade_fills_ack.msg);
       }
       download_trades_is_first_ = false;
